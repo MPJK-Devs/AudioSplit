@@ -1,0 +1,2607 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="DualTrack Studio — Synchronized Dual-Microphone Multi-Track Audio Recorder & 16-bit PCM WAV Exporter." />
+  <title>DualTrack Studio — Dual-Microphone Multi-Track Recorder</title>
+  <!-- Inline SVG Data-URI Favicon (Zero External Assets) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2306b6d4'/%3E%3Cstop offset='100%25' stop-color='%23f59e0b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230d0f12'/%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='url(%23g)' stroke-width='4'/%3E%3Ccircle cx='24' cy='32' r='7' fill='%2306b6d4'/%3E%3Ccircle cx='40' cy='32' r='7' fill='%23f59e0b'/%3E%3C/svg%3E" />
+
+  <style>
+    /* =========================================================================
+       100% SELF-CONTAINED STUDIO CSS (ZERO EXTERNAL CDN / FONT DEPENDENCIES)
+       ========================================================================= */
+    :root {
+      --bg-main: #0d0f12;
+      --bg-panel: #161920;
+      --bg-surface: #1e232d;
+      --bg-hover: #272d3a;
+      --bg-deep: #090b0e;
+      --border-color: #2b3240;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --cyan: #06b6d4;
+      --cyan-light: #22d3ee;
+      --amber: #f59e0b;
+      --amber-light: #fbbf24;
+      --emerald: #10b981;
+      --rose: #ef4444;
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Typography & Layout Utilities */
+    .font-mono { font-family: var(--font-mono); }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Toast Notifications */
+    #toast-container {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      max-width: 26rem;
+      width: calc(100% - 2rem);
+      pointer-events: none;
+    }
+
+    .toast-item {
+      pointer-events: auto;
+      border-radius: 0.75rem;
+      padding: 0.75rem 1rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-color);
+      background: rgba(30, 35, 45, 0.95);
+      color: var(--text-primary);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .toast-info { border-color: rgba(6, 182, 212, 0.55); }
+    .toast-success { background: rgba(6, 78, 59, 0.92); border-color: rgba(16, 185, 129, 0.65); color: #ecfdf5; }
+    .toast-warning { background: rgba(120, 53, 15, 0.92); border-color: rgba(245, 158, 11, 0.65); color: #fffbeb; }
+    .toast-error { background: rgba(127, 29, 29, 0.95); border-color: rgba(239, 68, 68, 0.75); color: #fef2f2; }
+
+    /* Sticky Top Transport Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(22, 25, 32, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.75rem 1.25rem;
+    }
+
+    .header-inner {
+      max-width: 80rem;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-logo {
+      width: 2.35rem;
+      height: 2.35rem;
+      border-radius: 0.75rem;
+      background: linear-gradient(135deg, var(--cyan), var(--amber));
+      padding: 1.5px;
+      flex-shrink: 0;
+    }
+
+    .brand-logo-inner {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-panel);
+      border-radius: 0.68rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: #ffffff;
+    }
+
+    .badge-pill {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.15rem 0.5rem;
+      border-radius: 9999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+    }
+
+    .brand-subtitle {
+      margin: 0.15rem 0 0;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    /* Transport Controls */
+    .transport-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.55rem 0.9rem;
+      border-radius: 0.75rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn-armed {
+      border-color: rgba(16, 185, 129, 0.65);
+      background: rgba(6, 78, 59, 0.35);
+    }
+
+    .btn-record {
+      background: #dc2626;
+      border-color: #ef4444;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.35);
+    }
+    .btn-record:hover:not(:disabled) {
+      background: #ef4444;
+    }
+
+    .btn-play {
+      background: #059669;
+      border-color: #10b981;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(5, 150, 105, 0.3);
+    }
+    .btn-play:hover:not(:disabled) {
+      background: #10b981;
+    }
+
+    .btn-primary-cyan {
+      background: #0891b2;
+      border-color: #06b6d4;
+      color: #ffffff;
+    }
+    .btn-primary-cyan:hover:not(:disabled) {
+      background: #06b6d4;
+    }
+
+    .btn-github {
+      background: rgba(30, 35, 45, 0.95);
+      border-color: rgba(148, 163, 184, 0.35);
+      color: #e2e8f0;
+      font-size: 0.78rem;
+      padding: 0.48rem 0.8rem;
+    }
+    .btn-github:hover {
+      border-color: var(--cyan-light);
+      color: #ffffff;
+    }
+
+    .rec-dot {
+      width: 0.65rem;
+      height: 0.65rem;
+      border-radius: 50%;
+      background: #ffffff;
+      display: inline-block;
+    }
+
+    @keyframes recPulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 12px rgba(239, 68, 68, 0.85); }
+      50% { opacity: 0.4; box-shadow: 0 0 3px rgba(239, 68, 68, 0.2); }
+    }
+    .animate-rec {
+      animation: recPulse 1.2s infinite ease-in-out;
+    }
+
+    /* Digital Clock Readout */
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .clock-box {
+      background: var(--bg-main);
+      border: 1px solid var(--border-color);
+      border-radius: 0.75rem;
+      padding: 0.45rem 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .status-dot {
+      width: 0.6rem;
+      height: 0.6rem;
+      border-radius: 50%;
+      background: var(--text-muted);
+      transition: background-color 0.2s ease;
+    }
+    .dot-emerald { background: var(--emerald); }
+    .dot-amber { background: var(--amber); }
+    .dot-cyan { background: var(--cyan-light); }
+    .dot-red { background: var(--rose); }
+
+    .clock-digits {
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+
+    .clock-meta {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      margin-top: 0.15rem;
+    }
+
+    /* Main Workspace Container */
+    .workspace {
+      flex: 1;
+      max-width: 80rem;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* Secure Context Warning Banner */
+    .secure-banner {
+      background: linear-gradient(90deg, rgba(120, 53, 15, 0.45), rgba(30, 35, 45, 0.9));
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      border-radius: 1rem;
+      padding: 1rem 1.25rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.85rem;
+      color: #fef3c7;
+    }
+    .secure-banner code {
+      font-family: var(--font-mono);
+      background: rgba(0, 0, 0, 0.4);
+      padding: 0.1rem 0.35rem;
+      border-radius: 0.35rem;
+      color: #fde68a;
+      font-size: 0.8rem;
+    }
+
+    /* Info / Permission Banner */
+    .panel-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 1rem;
+      padding: 1.15rem 1.25rem;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
+    }
+
+    .permission-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .permission-info {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.85rem;
+      flex: 1;
+      min-width: 260px;
+    }
+
+    .icon-badge-cyan {
+      padding: 0.55rem;
+      border-radius: 0.75rem;
+      background: rgba(6, 182, 212, 0.12);
+      border: 1px solid rgba(6, 182, 212, 0.25);
+      color: var(--cyan-light);
+      flex-shrink: 0;
+    }
+
+    /* Dual Channel Strip Grid */
+    .channels-grid {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+    @media (min-width: 960px) {
+      .channels-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .channel-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 1rem;
+      padding: 1.25rem;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 0.95rem;
+      box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.4);
+    }
+
+    .channel-accent-1 {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3.5px;
+      background: linear-gradient(90deg, var(--cyan), #2dd4bf);
+    }
+
+    .channel-accent-2 {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3.5px;
+      background: linear-gradient(90deg, var(--amber), #f97316);
+    }
+
+    .channel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .channel-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .ch-tag-1 {
+      padding: 0.25rem 0.55rem;
+      border-radius: 0.5rem;
+      background: rgba(6, 182, 212, 0.15);
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      color: var(--cyan-light);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .ch-tag-2 {
+      padding: 0.25rem 0.55rem;
+      border-radius: 0.5rem;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: var(--amber-light);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .track-name-input {
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 0.5rem;
+      padding: 0.3rem 0.5rem;
+      color: #ffffff;
+      font-size: 0.98rem;
+      font-weight: 600;
+      outline: none;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+    .track-name-input:hover, .track-name-input:focus {
+      background: var(--bg-surface);
+      border-color: var(--border-color);
+    }
+
+    .ms-buttons {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-shrink: 0;
+    }
+
+    .btn-ms {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      transition: all 0.15s ease;
+    }
+    .btn-ms:hover { background: var(--bg-hover); color: #fff; }
+    .btn-mute-active { background: #dc2626 !important; border-color: #f87171 !important; color: #ffffff !important; }
+    .btn-solo-active { background: #f59e0b !important; border-color: #fcd34d !important; color: #090b0e !important; }
+
+    /* Device Select Dropdown */
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      margin-bottom: 0.35rem;
+      color: var(--text-secondary);
+    }
+
+    .select-wrap {
+      position: relative;
+    }
+
+    .device-select {
+      width: 100%;
+      appearance: none;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 0.75rem;
+      padding: 0.6rem 2.25rem 0.6rem 0.85rem;
+      font-size: 0.84rem;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .device-select:hover, .device-select:focus {
+      border-color: var(--cyan);
+    }
+
+    .select-chevron {
+      position: absolute;
+      right: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      color: var(--text-secondary);
+    }
+
+    /* Live Oscilloscope & Meter Box */
+    .monitor-box {
+      background: var(--bg-main);
+      border: 1px solid var(--border-color);
+      border-radius: 0.75rem;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .monitor-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+    }
+
+    .scope-canvas-wrap {
+      width: 100%;
+      height: 5rem;
+      border-radius: 0.5rem;
+      background: var(--bg-deep);
+      border: 1px solid rgba(43, 50, 64, 0.7);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .scope-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 0.6rem;
+      background: var(--bg-surface);
+      border-radius: 9999px;
+      overflow: hidden;
+      padding: 1.5px;
+      border: 1px solid var(--border-color);
+    }
+
+    .meter-fill-1 {
+      height: 100%;
+      width: 0%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #06b6d4, #2dd4bf, #ef4444);
+      transition: width 0.06s linear;
+    }
+
+    .meter-fill-2 {
+      height: 100%;
+      width: 0%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #f59e0b, #fb923c, #ef4444);
+      transition: width 0.06s linear;
+    }
+
+    /* Custom Range Sliders */
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+      flex: 1;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border-color);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 2px solid #0f172a;
+      margin-top: -5px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+    }
+    .slider-cyan::-webkit-slider-thumb { background: var(--cyan-light); }
+    .slider-amber::-webkit-slider-thumb { background: var(--amber-light); }
+
+    /* Multi-Track Timeline Section */
+    .timeline-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .timeline-title-group {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .rec-badge {
+      padding: 0.18rem 0.6rem;
+      border-radius: 9999px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    .timeline-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    /* Scrub Bar */
+    .scrub-ruler-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .timeline-scrubber {
+      position: relative;
+      height: 1.55rem;
+      background: var(--bg-main);
+      border: 1px solid var(--border-color);
+      border-radius: 0.5rem;
+      cursor: pointer;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .scrub-ticks {
+      position: absolute;
+      inset: 0;
+      opacity: 0.22;
+      background-image: repeating-linear-gradient(90deg, #64748b 0, #64748b 1px, transparent 1px, transparent 40px);
+    }
+
+    .scrub-progress {
+      position: absolute;
+      top: 0; bottom: 0; left: 0;
+      width: 0%;
+      background: rgba(148, 163, 184, 0.16);
+      pointer-events: none;
+    }
+
+    .scrub-needle {
+      position: absolute;
+      top: 0; bottom: 0; left: 0%;
+      width: 2px;
+      background: #ffffff;
+      box-shadow: 0 0 8px #ffffff;
+      pointer-events: none;
+    }
+
+    /* Track Lanes */
+    .track-lanes {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .track-lane {
+      background: var(--bg-main);
+      border: 1px solid var(--border-color);
+      border-radius: 0.75rem;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    @media (min-width: 768px) {
+      .track-lane {
+        flex-direction: row;
+        align-items: center;
+      }
+    }
+
+    .lane-controls {
+      width: 100%;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 0.65rem;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.65rem;
+      flex-shrink: 0;
+    }
+    @media (min-width: 768px) {
+      .lane-controls {
+        width: 14.5rem;
+      }
+    }
+
+    .lane-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .btn-lane-play-1 {
+      padding: 0.35rem;
+      border-radius: 0.5rem;
+      background: rgba(6, 182, 212, 0.15);
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      color: var(--cyan-light);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-lane-play-2 {
+      padding: 0.35rem;
+      border-radius: 0.5rem;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: var(--amber-light);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .waveform-box {
+      flex: 1;
+      height: 6rem;
+      background: var(--bg-deep);
+      border: 1px solid rgba(43, 50, 64, 0.8);
+      border-radius: 0.5rem;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .playhead-line {
+      position: absolute;
+      top: 0; bottom: 0; left: 0%;
+      width: 1.5px;
+      background: rgba(255, 255, 255, 0.92);
+      pointer-events: none;
+    }
+
+    /* Export Section */
+    .export-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+    }
+
+    .export-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .btn-export-cyan {
+      background: rgba(6, 182, 212, 0.15);
+      border-color: rgba(6, 182, 212, 0.45);
+      color: #67e8f9;
+    }
+    .btn-export-cyan:hover:not(:disabled) { background: rgba(6, 182, 212, 0.25); }
+
+    .btn-export-amber {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+    .btn-export-amber:hover:not(:disabled) { background: rgba(245, 158, 11, 0.25); }
+
+    .btn-export-white {
+      background: #f1f5f9;
+      border-color: #ffffff;
+      color: #0f172a;
+    }
+    .btn-export-white:hover:not(:disabled) { background: #ffffff; }
+
+    /* GitHub Pages Helper Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(5, 7, 10, 0.82);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 1.15rem;
+      max-width: 42rem;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 1.5rem;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .step-list {
+      margin: 0;
+      padding-left: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+    .step-list strong { color: var(--text-primary); }
+    .step-list code {
+      font-family: var(--font-mono);
+      background: var(--bg-main);
+      border: 1px solid var(--border-color);
+      padding: 0.1rem 0.4rem;
+      border-radius: 0.35rem;
+      color: var(--cyan-light);
+      font-size: 0.78rem;
+    }
+
+    .readme-preview {
+      background: var(--bg-main);
+      border: 1px solid var(--border-color);
+      border-radius: 0.75rem;
+      padding: 0.85rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      max-height: 11rem;
+      overflow-y: auto;
+      line-height: 1.45;
+    }
+
+    /* Footer */
+    .app-footer {
+      max-width: 80rem;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    kbd {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 0.3rem;
+      padding: 0.1rem 0.4rem;
+      color: var(--text-secondary);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b4456; }
+  </style>
+</head>
+<body>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container"></div>
+
+  <!-- Top Header & Master Transport Bar -->
+  <header class="app-header">
+    <div class="header-inner">
+      <!-- Brand -->
+      <div class="brand-group">
+        <div class="brand-logo">
+          <div class="brand-logo-inner">
+            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+            </svg>
+          </div>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1 class="brand-title">DualTrack Studio</h1>
+            <span class="badge-pill">2-CH PCM</span>
+          </div>
+          <p class="brand-subtitle">Synchronized Dual-Microphone Multi-Track Recorder</p>
+        </div>
+      </div>
+
+      <!-- Center Master Transport Controls -->
+      <div class="transport-bar">
+        <button id="btn-arm" class="btn" title="Initialize and monitor both microphones">
+          <svg width="16" height="16" style="color: var(--emerald);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          <span id="btn-arm-text">Arm Mics</span>
+        </button>
+
+        <button id="btn-record" class="btn btn-record" title="Start synchronized recording (Shortcut: R)">
+          <span id="rec-icon-dot" class="rec-dot"></span>
+          <span id="btn-record-text">Record</span>
+        </button>
+
+        <button id="btn-pause-rec" class="btn" disabled title="Pause or resume active recording">
+          <svg width="16" height="16" style="color: var(--amber-light);" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/>
+          </svg>
+          <span id="btn-pause-text">Pause</span>
+        </button>
+
+        <button id="btn-stop" class="btn" disabled title="Stop recording or playback">
+          <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
+            <rect x="6" y="6" width="12" height="12" rx="2"/>
+          </svg>
+          <span>Stop</span>
+        </button>
+
+        <button id="btn-play-all" class="btn btn-play" disabled title="Play or pause both recorded tracks together (Shortcut: Space)">
+          <svg id="play-all-icon" width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+          <span id="btn-play-all-text">Play All</span>
+        </button>
+      </div>
+
+      <!-- Right: GitHub Pages Helper & Master Timecode -->
+      <div class="header-right">
+        <button id="btn-open-github-modal" class="btn btn-github" title="View GitHub Pages deployment instructions and copy repository files">
+          <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+          </svg>
+          <span>GitHub Pages Ready</span>
+        </button>
+
+        <div class="clock-box">
+          <span id="status-dot" class="status-dot"></span>
+          <div>
+            <div id="master-timer" class="clock-digits">00:00.00</div>
+            <div id="engine-status-label" class="clock-meta">IDLE • AUTO Hz</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Studio Workspace -->
+  <main class="workspace">
+
+    <!-- HTTPS / Secure Context Warning Banner (Shown automatically if opened over insecure HTTP or file://) -->
+    <section id="secure-context-banner" class="secure-banner hidden">
+      <svg width="22" height="22" style="color: var(--amber-light); flex-shrink: 0; margin-top: 2px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+      </svg>
+      <div style="font-size: 0.84rem; line-height: 1.5;">
+        <strong style="color: #ffffff; display: block; margin-bottom: 0.2rem;">HTTPS Secure Context Required for Microphone Access</strong>
+        Your browser restricts <code>navigator.mediaDevices.getUserMedia()</code> on non-HTTPS origins (such as <code>file://</code> or plain <code>http://</code>).
+        Once published on <strong>GitHub Pages</strong> (<code>https://&lt;username&gt;.github.io/&lt;repo&gt;/</code>), HTTPS is enabled automatically. To test locally on your computer, serve this folder via <code>npx serve</code> or <code>python3 -m http.server</code> on <code>http://localhost:8000</code>.
+      </div>
+    </section>
+
+    <!-- Permission & Hardware Helper Banner -->
+    <section class="panel-card permission-bar">
+      <div class="permission-info">
+        <div class="icon-badge-cyan">
+          <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <h2 style="margin: 0; font-size: 0.9rem; font-weight: 700; color: #ffffff;">Microphone Hardware Setup</h2>
+          <p id="permission-desc" style="margin: 0.25rem 0 0; font-size: 0.82rem; color: var(--text-secondary); line-height: 1.45;">
+            Click <strong style="color: #f1f5f9;">Grant Mic Access &amp; Scan</strong> to unlock device names and assign two separate audio inputs. Only one microphone connected? You can still route it to either or both tracks.
+          </p>
+        </div>
+      </div>
+      <button id="btn-refresh-devices" class="btn btn-primary-cyan">
+        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span>Grant Mic Access &amp; Scan</span>
+      </button>
+    </section>
+
+    <!-- Dual Channel Strips -->
+    <section class="channels-grid">
+      
+      <!-- CHANNEL 1 / TRACK A (Cyan Theme) -->
+      <div class="channel-card">
+        <div class="channel-accent-1"></div>
+
+        <div class="channel-header">
+          <div class="channel-title-wrap">
+            <span class="ch-tag-1">CH 1</span>
+            <input id="track-name-1" type="text" value="Host Mic" maxlength="32" aria-label="Track 1 Name" class="track-name-input truncate" />
+          </div>
+          <div class="ms-buttons">
+            <button id="btn-mute-1" title="Mute Channel 1" class="btn-ms">M</button>
+            <button id="btn-solo-1" title="Solo Channel 1" class="btn-ms">S</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="field-label-row">
+            <label for="mic-select-1" style="font-weight: 500;">Audio Input Device</label>
+            <span id="mic-status-1" class="font-mono" style="font-size: 0.7rem; color: var(--text-muted);">Not initialized</span>
+          </div>
+          <div class="select-wrap">
+            <select id="mic-select-1" class="device-select">
+              <option value="">Default Microphone (Click Scan Devices)</option>
+            </select>
+            <svg class="select-chevron" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="monitor-box">
+          <div class="monitor-header">
+            <span>LIVE INPUT MONITOR</span>
+            <span id="db-readout-1" style="color: var(--cyan-light); font-weight: 700;">-∞ dB</span>
+          </div>
+          <div class="scope-canvas-wrap">
+            <canvas id="live-canvas-1" style="width: 100%; height: 100%; display: block;"></canvas>
+            <div id="live-overlay-1" class="scope-overlay">ARM MICS TO MONITOR INPUT</div>
+          </div>
+          <div class="meter-track">
+            <div id="meter-bar-1" class="meter-fill-1"></div>
+          </div>
+        </div>
+
+        <div class="slider-row">
+          <span style="font-size: 0.78rem; color: var(--text-secondary); width: 4.5rem;">Input Gain</span>
+          <input id="gain-slider-1" type="range" min="0" max="2" step="0.01" value="1" class="slider-cyan" />
+          <span id="gain-value-1" class="font-mono" style="font-size: 0.75rem; width: 3rem; text-align: right;">100%</span>
+        </div>
+      </div>
+
+      <!-- CHANNEL 2 / TRACK B (Amber Theme) -->
+      <div class="channel-card">
+        <div class="channel-accent-2"></div>
+
+        <div class="channel-header">
+          <div class="channel-title-wrap">
+            <span class="ch-tag-2">CH 2</span>
+            <input id="track-name-2" type="text" value="Guest Mic" maxlength="32" aria-label="Track 2 Name" class="track-name-input truncate" />
+          </div>
+          <div class="ms-buttons">
+            <button id="btn-mute-2" title="Mute Channel 2" class="btn-ms">M</button>
+            <button id="btn-solo-2" title="Solo Channel 2" class="btn-ms">S</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="field-label-row">
+            <label for="mic-select-2" style="font-weight: 500;">Audio Input Device</label>
+            <span id="mic-status-2" class="font-mono" style="font-size: 0.7rem; color: var(--text-muted);">Not initialized</span>
+          </div>
+          <div class="select-wrap">
+            <select id="mic-select-2" class="device-select">
+              <option value="">Secondary Microphone (Click Scan Devices)</option>
+            </select>
+            <svg class="select-chevron" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="monitor-box">
+          <div class="monitor-header">
+            <span>LIVE INPUT MONITOR</span>
+            <span id="db-readout-2" style="color: var(--amber-light); font-weight: 700;">-∞ dB</span>
+          </div>
+          <div class="scope-canvas-wrap">
+            <canvas id="live-canvas-2" style="width: 100%; height: 100%; display: block;"></canvas>
+            <div id="live-overlay-2" class="scope-overlay">ARM MICS TO MONITOR INPUT</div>
+          </div>
+          <div class="meter-track">
+            <div id="meter-bar-2" class="meter-fill-2"></div>
+          </div>
+        </div>
+
+        <div class="slider-row">
+          <span style="font-size: 0.78rem; color: var(--text-secondary); width: 4.5rem;">Input Gain</span>
+          <input id="gain-slider-2" type="range" min="0" max="2" step="0.01" value="1" class="slider-amber" />
+          <span id="gain-value-2" class="font-mono" style="font-size: 0.75rem; width: 3rem; text-align: right;">100%</span>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Multi-Track Timeline & Recorded Waveforms -->
+    <section class="panel-card" style="display: flex; flex-direction: column; gap: 1rem;">
+      <div class="timeline-header">
+        <div class="timeline-title-group">
+          <h2 style="margin: 0; font-size: 0.98rem; font-weight: 700; color: #ffffff; display: flex; align-items: center; gap: 0.5rem;">
+            <svg width="16" height="16" style="color: var(--cyan-light);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+            </svg>
+            Multi-Track Timeline
+          </h2>
+          <span id="recording-badge" class="rec-badge hidden">● REC IN PROGRESS</span>
+        </div>
+
+        <div class="timeline-meta">
+          <div>PLAYHEAD: <strong id="playhead-time" style="color: #fff;">00:00.00</strong></div>
+          <div>TOTAL: <strong id="total-duration" style="color: #fff;">00:00.00</strong></div>
+          <button id="btn-clear-tracks" class="btn" disabled style="padding: 0.3rem 0.65rem; font-size: 0.74rem;">Clear Session</button>
+        </div>
+      </div>
+
+      <!-- Synchronized Scrub Bar -->
+      <div>
+        <div class="scrub-ruler-labels">
+          <span>00:00</span>
+          <span>CLICK OR DRAG TIMELINE TO SCRUB PLAYHEAD</span>
+          <span id="ruler-end-label">00:00</span>
+        </div>
+        <div id="timeline-scrubber" class="timeline-scrubber">
+          <div class="scrub-ticks"></div>
+          <div id="scrub-progress" class="scrub-progress"></div>
+          <div id="scrub-needle" class="scrub-needle"></div>
+        </div>
+      </div>
+
+      <!-- Track Lanes -->
+      <div class="track-lanes">
+        <!-- Lane 1 -->
+        <div class="track-lane">
+          <div class="lane-controls">
+            <div class="lane-header">
+              <div style="display: flex; align-items: center; gap: 0.45rem; min-width: 0;">
+                <span style="width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--cyan-light); flex-shrink: 0;"></span>
+                <span id="lane-title-1" class="truncate" style="font-size: 0.8rem; font-weight: 700;">Host Mic</span>
+              </div>
+              <button id="btn-play-track-1" class="btn-lane-play-1" disabled title="Play/Pause Track 1 Solo">
+                <svg id="icon-play-track-1" width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M8 5v14l11-7z"/>
+                </svg>
+              </button>
+            </div>
+            <div class="slider-row" style="gap: 0.45rem;">
+              <svg width="14" height="14" style="color: var(--text-secondary); flex-shrink: 0;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+              </svg>
+              <input id="play-vol-1" type="range" min="0" max="1.5" step="0.01" value="1" class="slider-cyan" />
+              <span id="play-vol-val-1" class="font-mono" style="font-size: 0.68rem; color: var(--text-secondary); width: 2.3rem; text-align: right;">100%</span>
+            </div>
+          </div>
+
+          <div id="waveform-box-1" class="waveform-box">
+            <canvas id="timeline-canvas-1" style="width: 100%; height: 100%; display: block;"></canvas>
+            <div id="playhead-line-1" class="playhead-line hidden"></div>
+            <div id="empty-msg-1" class="scope-overlay">NO RECORDING ON TRACK 1</div>
+          </div>
+        </div>
+
+        <!-- Lane 2 -->
+        <div class="track-lane">
+          <div class="lane-controls">
+            <div class="lane-header">
+              <div style="display: flex; align-items: center; gap: 0.45rem; min-width: 0;">
+                <span style="width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--amber-light); flex-shrink: 0;"></span>
+                <span id="lane-title-2" class="truncate" style="font-size: 0.8rem; font-weight: 700;">Guest Mic</span>
+              </div>
+              <button id="btn-play-track-2" class="btn-lane-play-2" disabled title="Play/Pause Track 2 Solo">
+                <svg id="icon-play-track-2" width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M8 5v14l11-7z"/>
+                </svg>
+              </button>
+            </div>
+            <div class="slider-row" style="gap: 0.45rem;">
+              <svg width="14" height="14" style="color: var(--text-secondary); flex-shrink: 0;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+              </svg>
+              <input id="play-vol-2" type="range" min="0" max="1.5" step="0.01" value="1" class="slider-amber" />
+              <span id="play-vol-val-2" class="font-mono" style="font-size: 0.68rem; color: var(--text-secondary); width: 2.3rem; text-align: right;">100%</span>
+            </div>
+          </div>
+
+          <div id="waveform-box-2" class="waveform-box">
+            <canvas id="timeline-canvas-2" style="width: 100%; height: 100%; display: block;"></canvas>
+            <div id="playhead-line-2" class="playhead-line hidden"></div>
+            <div id="empty-msg-2" class="scope-overlay">NO RECORDING ON TRACK 2</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Export & Save Separate Tracks Section -->
+    <section class="panel-card export-bar">
+      <div style="flex: 1; min-width: 260px;">
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <h2 style="margin: 0; font-size: 0.98rem; font-weight: 700; color: #ffffff;">Export &amp; Save Separate Tracks</h2>
+          <span class="badge-pill" style="color: var(--emerald); border-color: rgba(16,185,129,0.4);">16-BIT PCM WAV</span>
+        </div>
+        <p style="margin: 0.3rem 0 0; font-size: 0.82rem; color: var(--text-secondary); line-height: 1.45;">
+          Download each microphone recording as an isolated, uncompressed WAV file named after your track titles, or export a combined stereo mix (CH 1 Left / CH 2 Right).
+        </p>
+      </div>
+
+      <div class="export-buttons">
+        <button id="btn-export-1" class="btn btn-export-cyan" disabled>
+          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span id="export-label-1">Save Track 1</span>
+        </button>
+
+        <button id="btn-export-2" class="btn btn-export-amber" disabled>
+          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span id="export-label-2">Save Track 2</span>
+        </button>
+
+        <button id="btn-export-both" class="btn btn-export-white" disabled>
+          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+          </svg>
+          <span>Download Both WAVs</span>
+        </button>
+
+        <button id="btn-export-mix" class="btn" disabled title="Exports Track 1 on Left Channel and Track 2 on Right Channel">
+          <svg width="16" height="16" style="color: #c084fc;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7" />
+          </svg>
+          <span>Stereo Mix WAV</span>
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Subtle Keyboard Shortcut & Static Hosting Footer -->
+  <footer class="app-footer">
+    <div>
+      Shortcuts: <kbd>Space</kbd> Play / Pause &nbsp;•&nbsp; <kbd>R</kbd> Record / Stop
+    </div>
+    <div>
+      100% Client-Side Web Audio API • Zero External Dependencies • Ready for GitHub Pages
+    </div>
+  </footer>
+
+  <!-- GitHub Pages Deployment Helper Modal -->
+  <div id="github-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="github-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 0.65rem;">
+          <svg width="22" height="22" fill="currentColor" viewBox="0 0 24 24">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+          </svg>
+          <h3 id="github-modal-title" style="margin: 0; font-size: 1.05rem; font-weight: 700; color: #fff;">Publish DualTrack Studio on GitHub Pages</h3>
+        </div>
+        <button id="btn-close-github-modal" class="btn" style="padding: 0.35rem 0.65rem;" aria-label="Close modal">&times;</button>
+      </div>
+
+      <p style="margin: 0; font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5;">
+        This application is packaged as a single standalone <code>index.html</code> file with zero external dependencies, making it 100% compatible with <strong>GitHub Pages</strong> (which provides free automatic HTTPS required by browser microphone APIs).
+      </p>
+
+      <div>
+        <h4 style="margin: 0 0 0.5rem; font-size: 0.85rem; color: #fff;">3-Step GitHub Pages Setup:</h4>
+        <ol class="step-list">
+          <li>Create a new public repository on GitHub (e.g., <code>dualtrack-studio</code>) and click <strong>Add file &rarr; Create new file</strong>, naming it <code>index.html</code>.</li>
+          <li>Use the buttons below to copy or download the complete <code>index.html</code> source code (and optional <code>README.md</code>) and commit to your <code>main</code> branch.</li>
+          <li>Open your repository's <strong>Settings &rarr; Pages</strong>, select <strong>Deploy from a branch</strong>, choose <code>main</code> / <code>(root)</code>, and click <strong>Save</strong>. Your live HTTPS recorder will appear at <code>https://&lt;username&gt;.github.io/dualtrack-studio/</code>.</li>
+        </ol>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 0.65rem;">
+        <button id="btn-copy-index" class="btn btn-primary-cyan">
+          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span>Copy index.html Source</span>
+        </button>
+
+        <button id="btn-download-index" class="btn">
+          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Download index.html</span>
+        </button>
+
+        <button id="btn-copy-readme" class="btn">
+          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>Copy README.md</span>
+        </button>
+      </div>
+
+      <div>
+        <div style="font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.35rem;">Ready-to-Paste README.md Template:</div>
+        <pre id="readme-template-box" class="readme-preview"># DualTrack Studio 🎙️
+
+A zero-dependency, browser-based **Dual-Microphone Multi-Track Audio Recorder** built with the Web Audio API.
+
+## Features
+- **Dual Independent Microphone Inputs**: Capture two separate microphones simultaneously onto isolated tracks.
+- **Real-Time Studio Monitoring**: Live 60fps oscilloscopes, peak dB meters, input pre-amp gain sliders, and Mute/Solo switches.
+- **Synchronized Multi-Track Timeline**: Sample-accurate recording with interactive waveform scrubbing and individual or combined playback.
+- **16-Bit PCM WAV Export**: Save each track as a separate uncompressed `.wav` file or export a stereo mix (CH 1 Left / CH 2 Right).
+
+## Hosting on GitHub Pages
+1. Upload `index.html` to the root of your GitHub repository.
+2. Go to **Settings → Pages → Deploy from a branch** (`main` / `/root`).
+3. Open your `https://<username>.github.io/<repo>/` URL in Chrome, Edge, Firefox, or Safari.</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    (() => {
+      // =========================================================================
+      // 1. STATE MANAGEMENT
+      // =========================================================================
+      const state = {
+        audioCtx: null,
+        sampleRate: 48000,
+        isArmed: false,
+        isRecording: false,
+        isPaused: false,
+        isPlaying: false,
+        playingTrack: null, // null | 'all' | 1 | 2
+
+        accumulatedRecordSamples: 0,
+        playbackOffsetSec: 0,
+        playbackStartedAtCtxTime: 0,
+        totalDurationSec: 0,
+
+        channels: {
+          1: {
+            deviceId: '',
+            stream: null,
+            sourceNode: null,
+            gainNode: null,
+            analyserNode: null,
+            processorNode: null,
+            silentSink: null,
+            inputGain: 1.0,
+            playbackVol: 1.0,
+            muted: false,
+            solo: false,
+            pcmChunks: [],
+            recordedBuffer: null,
+            playbackSource: null,
+            playbackGainNode: null,
+            livePeaks: []
+          },
+          2: {
+            deviceId: '',
+            stream: null,
+            sourceNode: null,
+            gainNode: null,
+            analyserNode: null,
+            processorNode: null,
+            silentSink: null,
+            inputGain: 1.0,
+            playbackVol: 1.0,
+            muted: false,
+            solo: false,
+            pcmChunks: [],
+            recordedBuffer: null,
+            playbackSource: null,
+            playbackGainNode: null,
+            livePeaks: []
+          }
+        },
+        availableDevices: [],
+        animFrameId: null
+      };
+
+      // =========================================================================
+      // 2. DOM REFERENCES
+      // =========================================================================
+      const dom = {
+        toastContainer: document.getElementById('toast-container'),
+        secureBanner: document.getElementById('secure-context-banner'),
+        btnRefreshDevices: document.getElementById('btn-refresh-devices'),
+        permissionDesc: document.getElementById('permission-desc'),
+
+        // Transport
+        btnArm: document.getElementById('btn-arm'),
+        btnArmText: document.getElementById('btn-arm-text'),
+        btnRecord: document.getElementById('btn-record'),
+        btnRecordText: document.getElementById('btn-record-text'),
+        recIconDot: document.getElementById('rec-icon-dot'),
+        btnPauseRec: document.getElementById('btn-pause-rec'),
+        btnPauseText: document.getElementById('btn-pause-text'),
+        btnStop: document.getElementById('btn-stop'),
+        btnPlayAll: document.getElementById('btn-play-all'),
+        btnPlayAllText: document.getElementById('btn-play-all-text'),
+        playAllIcon: document.getElementById('play-all-icon'),
+
+        // Clocks & Status
+        masterTimer: document.getElementById('master-timer'),
+        statusDot: document.getElementById('status-dot'),
+        engineStatusLabel: document.getElementById('engine-status-label'),
+        recordingBadge: document.getElementById('recording-badge'),
+
+        // Timeline & Scrubber
+        timelineScrubber: document.getElementById('timeline-scrubber'),
+        scrubProgress: document.getElementById('scrub-progress'),
+        scrubNeedle: document.getElementById('scrub-needle'),
+        playheadTime: document.getElementById('playhead-time'),
+        totalDuration: document.getElementById('total-duration'),
+        rulerEndLabel: document.getElementById('ruler-end-label'),
+        btnClearTracks: document.getElementById('btn-clear-tracks'),
+
+        // Exports
+        btnExport1: document.getElementById('btn-export-1'),
+        btnExport2: document.getElementById('btn-export-2'),
+        btnExportBoth: document.getElementById('btn-export-both'),
+        btnExportMix: document.getElementById('btn-export-mix'),
+        exportLabel1: document.getElementById('export-label-1'),
+        exportLabel2: document.getElementById('export-label-2'),
+
+        // GitHub Pages Modal
+        githubModal: document.getElementById('github-modal'),
+        btnOpenGithubModal: document.getElementById('btn-open-github-modal'),
+        btnCloseGithubModal: document.getElementById('btn-close-github-modal'),
+        btnCopyIndex: document.getElementById('btn-copy-index'),
+        btnDownloadIndex: document.getElementById('btn-download-index'),
+        btnCopyReadme: document.getElementById('btn-copy-readme'),
+        readmeTemplateBox: document.getElementById('readme-template-box'),
+
+        // Per-channel UI
+        ch: {
+          1: {
+            select: document.getElementById('mic-select-1'),
+            status: document.getElementById('mic-status-1'),
+            nameInput: document.getElementById('track-name-1'),
+            laneTitle: document.getElementById('lane-title-1'),
+            btnMute: document.getElementById('btn-mute-1'),
+            btnSolo: document.getElementById('btn-solo-1'),
+            gainSlider: document.getElementById('gain-slider-1'),
+            gainVal: document.getElementById('gain-value-1'),
+            dbReadout: document.getElementById('db-readout-1'),
+            meterBar: document.getElementById('meter-bar-1'),
+            liveCanvas: document.getElementById('live-canvas-1'),
+            liveOverlay: document.getElementById('live-overlay-1'),
+            timelineCanvas: document.getElementById('timeline-canvas-1'),
+            waveformBox: document.getElementById('waveform-box-1'),
+            playheadLine: document.getElementById('playhead-line-1'),
+            emptyMsg: document.getElementById('empty-msg-1'),
+            btnPlayTrack: document.getElementById('btn-play-track-1'),
+            iconPlayTrack: document.getElementById('icon-play-track-1'),
+            playVol: document.getElementById('play-vol-1'),
+            playVolVal: document.getElementById('play-vol-val-1'),
+          },
+          2: {
+            select: document.getElementById('mic-select-2'),
+            status: document.getElementById('mic-status-2'),
+            nameInput: document.getElementById('track-name-2'),
+            laneTitle: document.getElementById('lane-title-2'),
+            btnMute: document.getElementById('btn-mute-2'),
+            btnSolo: document.getElementById('btn-solo-2'),
+            gainSlider: document.getElementById('gain-slider-2'),
+            gainVal: document.getElementById('gain-value-2'),
+            dbReadout: document.getElementById('db-readout-2'),
+            meterBar: document.getElementById('meter-bar-2'),
+            liveCanvas: document.getElementById('live-canvas-2'),
+            liveOverlay: document.getElementById('live-overlay-2'),
+            timelineCanvas: document.getElementById('timeline-canvas-2'),
+            waveformBox: document.getElementById('waveform-box-2'),
+            playheadLine: document.getElementById('playhead-line-2'),
+            emptyMsg: document.getElementById('empty-msg-2'),
+            btnPlayTrack: document.getElementById('btn-play-track-2'),
+            iconPlayTrack: document.getElementById('icon-play-track-2'),
+            playVol: document.getElementById('play-vol-2'),
+            playVolVal: document.getElementById('play-vol-val-2'),
+          }
+        }
+      };
+
+      // =========================================================================
+      // 3. SECURE CONTEXT CHECK & HELPERS
+      // =========================================================================
+      function checkSecureContext() {
+        const isSecure = window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
+        if (!isSecure) {
+          dom.secureBanner.classList.remove('hidden');
+          dom.btnRefreshDevices.disabled = true;
+          dom.btnArm.disabled = true;
+          dom.btnRecord.disabled = true;
+          updateStatusIndicator('HTTPS REQUIRED', 'dot-amber');
+        }
+        return Boolean(isSecure);
+      }
+
+      function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `toast-item toast-${type}`;
+        toast.innerHTML = `
+          <span>${message}</span>
+          <button style="background:none; border:none; color:inherit; font-weight:700; font-size:1rem; line-height:1;" aria-label="Dismiss">&times;</button>
+        `;
+        toast.querySelector('button').onclick = () => toast.remove();
+        dom.toastContainer.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(-8px)';
+          setTimeout(() => toast.remove(), 260);
+        }, 4800);
+      }
+
+      function formatTime(seconds) {
+        if (!isFinite(seconds) || seconds < 0) seconds = 0;
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        const hundredths = Math.floor((seconds % 1) * 100);
+        return `String(mins).padStart(2,'0'):{String(secs).padStart(2, '0')}.${String(hundredths).padStart(2, '0')}`;
+      }
+
+      function sanitizeFilename(name, fallback) {
+        const clean = (name || '')
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9\-_]+/g, '-')
+          .replace(/^-+|-+$/g, '');
+        return clean || fallback;
+      }
+
+      function ensureAudioContext() {
+        if (!state.audioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          state.audioCtx = new AudioCtx();
+          state.sampleRate = state.audioCtx.sampleRate || 48000;
+        }
+        if (state.audioCtx.state === 'suspended') {
+          state.audioCtx.resume();
+        }
+        return state.audioCtx;
+      }
+
+      function copyTextSafely(text, successMsg) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg, 'success');
+        } catch (err) {
+          showToast('Could not copy automatically. Please select and copy manually.', 'error');
+        }
+        document.body.removeChild(textarea);
+      }
+
+      // =========================================================================
+      // 4. MICROPHONE ENUMERATION & DEVICE SELECTION
+      // =========================================================================
+      async function scanMicrophones(requestPermission = true) {
+        if (!checkSecureContext()) return;
+
+        try {
+          if (requestPermission) {
+            const tempStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            tempStream.getTracks().forEach(track => track.stop());
+          }
+
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const audioInputs = devices.filter(d => d.kind === 'audioinput');
+          state.availableDevices = audioInputs;
+
+          if (audioInputs.length === 0) {
+            showToast('No microphones detected. Connect an audio input device and rescan.', 'warning');
+            return;
+          }
+
+          populateDeviceDropdowns(audioInputs);
+
+          if (audioInputs.length === 1) {
+            dom.permissionDesc.innerHTML = `Detected <strong style="color: var(--amber-light);">1 microphone</strong> (${audioInputs[0].label || 'Default Mic'}). You can record on Track 1, or route the same mic to both tracks.`;
+            if (requestPermission) {
+              showToast('1 microphone found. Connect a second USB/interface mic for independent dual-mic capture.', 'info');
+            }
+          } else {
+            dom.permissionDesc.innerHTML = `Detected <strong style="color: var(--emerald);">${audioInputs.length} audio inputs</strong>. Choose distinct microphones for CH 1 and CH 2, then click <strong style="color: #fff;">Arm Mics</strong>.`;
+            if (requestPermission) {
+              showToast(`Found ${audioInputs.length} audio input devices!`, 'success');
+            }
+          }
+
+          if (state.isArmed && !state.isRecording) {
+            await armMicrophones();
+          }
+        } catch (err) {
+          if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+            showToast('Microphone permission denied. Please allow microphone access in your browser site settings.', 'error');
+          } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+            showToast('Microphone is busy or locked by another application.', 'error');
+          } else {
+            showToast(`Could not access microphones: ${err.message}`, 'error');
+          }
+        }
+      }
+
+      function populateDeviceDropdowns(audioInputs) {
+        const prev1 = dom.ch[1].select.value;
+        const prev2 = dom.ch[2].select.value;
+
+        [1, 2].forEach(chNum => {
+          const select = dom.ch[chNum].select;
+          select.innerHTML = '';
+          audioInputs.forEach((device, idx) => {
+            const opt = document.createElement('option');
+            opt.value = device.deviceId;
+            opt.textContent = device.label || `Microphone Input ${idx + 1}`;
+            select.appendChild(opt);
+          });
+        });
+
+        if (prev1 && audioInputs.some(d => d.deviceId === prev1)) {
+          dom.ch[1].select.value = prev1;
+        } else if (audioInputs[0]) {
+          dom.ch[1].select.value = audioInputs[0].deviceId;
+        }
+
+        if (prev2 && audioInputs.some(d => d.deviceId === prev2)) {
+          dom.ch[2].select.value = prev2;
+        } else if (audioInputs.length > 1) {
+          const distinct = audioInputs.find((d, i) => i > 0 && d.deviceId !== dom.ch[1].select.value) || audioInputs[1];
+          dom.ch[2].select.value = distinct.deviceId;
+        } else if (audioInputs[0]) {
+          dom.ch[2].select.value = audioInputs[0].deviceId;
+        }
+
+        state.channels[1].deviceId = dom.ch[1].select.value;
+        state.channels[2].deviceId = dom.ch[2].select.value;
+      }
+
+      // =========================================================================
+      // 5. ARMING MICROPHONES & REAL-TIME AUDIO GRAPH SETUP
+      // =========================================================================
+      function teardownChannelStream(chNum) {
+        const ch = state.channels[chNum];
+        if (ch.processorNode) {
+          try { ch.processorNode.disconnect(); } catch (e) {}
+          ch.processorNode.onaudioprocess = null;
+          ch.processorNode = null;
+        }
+        if (ch.silentSink) {
+          try { ch.silentSink.disconnect(); } catch (e) {}
+          ch.silentSink = null;
+        }
+        if (ch.analyserNode) {
+          try { ch.analyserNode.disconnect(); } catch (e) {}
+          ch.analyserNode = null;
+        }
+        if (ch.gainNode) {
+          try { ch.gainNode.disconnect(); } catch (e) {}
+          ch.gainNode = null;
+        }
+        if (ch.sourceNode) {
+          try { ch.sourceNode.disconnect(); } catch (e) {}
+          ch.sourceNode = null;
+        }
+        if (ch.stream) {
+          ch.stream.getTracks().forEach(t => t.stop());
+          ch.stream = null;
+        }
+        dom.ch[chNum].status.textContent = 'Offline';
+        dom.ch[chNum].status.style.color = 'var(--text-muted)';
+        dom.ch[chNum].liveOverlay.classList.remove('hidden');
+      }
+
+      async function initSingleChannel(chNum) {
+        const ctx = ensureAudioContext();
+        const ch = state.channels[chNum];
+        const selectedDeviceId = dom.ch[chNum].select.value;
+        ch.deviceId = selectedDeviceId;
+
+        teardownChannelStream(chNum);
+
+        // If Channel 2 uses the exact same deviceId as an already-active Channel 1 stream,
+        // clone the MediaStreamTrack when possible so hardware drivers never conflict.
+        const otherCh = state.channels[chNum === 1 ? 2 : 1];
+        let stream = null;
+
+        try {
+          if (selectedDeviceId && otherCh.stream && otherCh.deviceId === selectedDeviceId) {
+            stream = otherCh.stream.clone();
+          } else {
+            const constraints = {
+              audio: {
+                deviceId: selectedDeviceId ? { exact: selectedDeviceId } : undefined,
+                echoCancellation: false,
+                noiseSuppression: false,
+                autoGainControl: false
+              }
+            };
+            stream = await navigator.mediaDevices.getUserMedia(constraints);
+          }
+
+          ch.stream = stream;
+
+          const source = ctx.createMediaStreamSource(stream);
+          const gainNode = ctx.createGain();
+          gainNode.gain.value = getEffectiveChannelGain(chNum);
+
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 1024;
+          analyser.smoothingTimeConstant = 0.75;
+
+          const processor = ctx.createScriptProcessor(4096, 1, 1);
+          const silentSink = ctx.createGain();
+          silentSink.gain.value = 0;
+
+          processor.onaudioprocess = (event) => {
+            if (!state.isRecording || state.isPaused) return;
+            const inputData = event.inputBuffer.getChannelData(0);
+            const chunkCopy = new Float32Array(inputData.length);
+            chunkCopy.set(inputData);
+            ch.pcmChunks.push(chunkCopy);
+
+            let maxPeak = 0;
+            for (let i = 0; i < chunkCopy.length; i += 8) {
+              const abs = Math.abs(chunkCopy[i]);
+              if (abs > maxPeak) maxPeak = abs;
+            }
+            ch.livePeaks.push(maxPeak);
+
+            if (chNum === 1) {
+              state.accumulatedRecordSamples += chunkCopy.length;
+              state.totalDurationSec = state.accumulatedRecordSamples / state.sampleRate;
+            }
+          };
+
+          source.connect(gainNode);
+          gainNode.connect(analyser);
+          analyser.connect(processor);
+          processor.connect(silentSink);
+          silentSink.connect(ctx.destination);
+
+          ch.sourceNode = source;
+          ch.gainNode = gainNode;
+          ch.analyserNode = analyser;
+          ch.processorNode = processor;
+          ch.silentSink = silentSink;
+
+          const trackLabel = stream.getAudioTracks()[0]?.label || 'Active Input';
+          dom.ch[chNum].status.textContent = `LIVE • ${trackLabel.slice(0, 24)}`;
+          dom.ch[chNum].status.style.color = 'var(--emerald)';
+          dom.ch[chNum].liveOverlay.classList.add('hidden');
+          return true;
+        } catch (err) {
+          dom.ch[chNum].status.textContent = 'Device Error / Busy';
+          dom.ch[chNum].status.style.color = 'var(--rose)';
+          showToast(`Channel ${chNum} error: ${err.message || 'Could not open microphone'}`, 'error');
+          return false;
+        }
+      }
+
+      async function armMicrophones() {
+        if (state.isRecording) return;
+
+        if (state.isArmed) {
+          teardownChannelStream(1);
+          teardownChannelStream(2);
+          state.isArmed = false;
+          dom.btnArmText.textContent = 'Arm Mics';
+          dom.btnArm.classList.remove('btn-armed');
+          updateStatusIndicator(`IDLE • ${(state.sampleRate / 1000).toFixed(1)} kHz`, '');
+          return;
+        }
+
+        if (state.availableDevices.length === 0) {
+          await scanMicrophones(true);
+        }
+
+        const ok1 = await initSingleChannel(1);
+        const ok2 = await initSingleChannel(2);
+
+        if (ok1 || ok2) {
+          state.isArmed = true;
+          dom.btnArmText.textContent = 'Mics Armed';
+          dom.btnArm.classList.add('btn-armed');
+          updateStatusIndicator(`ARMED • ${(state.sampleRate / 1000).toFixed(1)} kHz`, 'dot-emerald');
+
+          if (dom.ch[1].select.value && dom.ch[1].select.value === dom.ch[2].select.value && state.availableDevices.length > 1) {
+            showToast('Note: Both Channel 1 and Channel 2 are currently assigned to the same microphone.', 'warning');
+          }
+        }
+      }
+
+      // =========================================================================
+      // 6. MUTE, SOLO & GAIN CALCULATIONS
+      // =========================================================================
+      function getEffectiveChannelGain(chNum) {
+        const ch = state.channels[chNum];
+        const otherCh = state.channels[chNum === 1 ? 2 : 1];
+        const anySolo = ch.solo || otherCh.solo;
+        if (anySolo) return ch.solo ? ch.inputGain : 0;
+        return ch.muted ? 0 : ch.inputGain;
+      }
+
+      function getEffectivePlaybackGain(chNum) {
+        const ch = state.channels[chNum];
+        const otherCh = state.channels[chNum === 1 ? 2 : 1];
+        const anySolo = ch.solo || otherCh.solo;
+        if (anySolo) return ch.solo ? ch.playbackVol : 0;
+        return ch.muted ? 0 : ch.playbackVol;
+      }
+
+      function syncAllChannelGains() {
+        [1, 2].forEach(chNum => {
+          const ch = state.channels[chNum];
+          if (ch.gainNode && state.audioCtx) {
+            ch.gainNode.gain.setTargetAtTime(getEffectiveChannelGain(chNum), state.audioCtx.currentTime, 0.015);
+          }
+          if (ch.playbackGainNode && state.audioCtx) {
+            ch.playbackGainNode.gain.setTargetAtTime(getEffectivePlaybackGain(chNum), state.audioCtx.currentTime, 0.015);
+          }
+
+          dom.ch[chNum].btnMute.classList.toggle('btn-mute-active', ch.muted);
+          dom.ch[chNum].btnSolo.classList.toggle('btn-solo-active', ch.solo);
+        });
+      }
+
+      // =========================================================================
+      // 7. TRANSPORT CONTROLS: RECORD, PAUSE, STOP, PLAYBACK & SCRUBBING
+      // =========================================================================
+      async function startRecording() {
+        if (state.isRecording) return;
+        stopPlayback();
+
+        if (!state.isArmed) {
+          await armMicrophones();
+          if (!state.isArmed) return;
+        }
+
+        [1, 2].forEach(chNum => {
+          state.channels[chNum].pcmChunks = [];
+          state.channels[chNum].recordedBuffer = null;
+          state.channels[chNum].livePeaks = [];
+          dom.ch[chNum].emptyMsg.classList.add('hidden');
+        });
+
+        state.accumulatedRecordSamples = 0;
+        state.totalDurationSec = 0;
+        state.playbackOffsetSec = 0;
+        state.isRecording = true;
+        state.isPaused = false;
+
+        dom.btnRecord.disabled = true;
+        dom.btnPauseRec.disabled = false;
+        dom.btnStop.disabled = false;
+        dom.btnPlayAll.disabled = true;
+        dom.btnArm.disabled = true;
+        dom.btnClearTracks.disabled = true;
+        setExportButtonsEnabled(false);
+
+        dom.recIconDot.classList.add('animate-rec');
+        dom.btnRecordText.textContent = 'Recording...';
+        dom.recordingBadge.classList.remove('hidden');
+        updateStatusIndicator('RECORDING • DUAL PCM', 'dot-red animate-rec');
+      }
+
+      function togglePauseRecording() {
+        if (!state.isRecording) return;
+        state.isPaused = !state.isPaused;
+
+        if (state.isPaused) {
+          dom.btnPauseText.textContent = 'Resume';
+          dom.recIconDot.classList.remove('animate-rec');
+          dom.recordingBadge.textContent = '❚❚ REC PAUSED';
+          updateStatusIndicator('PAUSED', 'dot-amber');
+        } else {
+          dom.btnPauseText.textContent = 'Pause';
+          dom.recIconDot.classList.add('animate-rec');
+          dom.recordingBadge.textContent = '● REC IN PROGRESS';
+          updateStatusIndicator('RECORDING • DUAL PCM', 'dot-red animate-rec');
+        }
+      }
+
+      function stopTransport() {
+        if (state.isRecording) {
+          state.isRecording = false;
+          state.isPaused = false;
+
+          [1, 2].forEach(chNum => {
+            const ch = state.channels[chNum];
+            const totalLen = ch.pcmChunks.reduce((acc, arr) => acc + arr.length, 0);
+            const merged = new Float32Array(totalLen);
+            let offset = 0;
+            for (const chunk of ch.pcmChunks) {
+              merged.set(chunk, offset);
+              offset += chunk.length;
+            }
+            ch.recordedBuffer = merged;
+            ch.pcmChunks = [];
+          });
+
+          const len1 = state.channels[1].recordedBuffer.length;
+          const len2 = state.channels[2].recordedBuffer.length;
+          const maxSamples = Math.max(len1, len2);
+          if (maxSamples > 0) {
+            if (len1 < maxSamples) {
+              const padded = new Float32Array(maxSamples);
+              padded.set(state.channels[1].recordedBuffer);
+              state.channels[1].recordedBuffer = padded;
+            }
+            if (len2 < maxSamples) {
+              const padded = new Float32Array(maxSamples);
+              padded.set(state.channels[2].recordedBuffer);
+              state.channels[2].recordedBuffer = padded;
+            }
+          }
+
+          state.totalDurationSec = maxSamples / state.sampleRate;
+          state.playbackOffsetSec = 0;
+
+          dom.btnRecord.disabled = false;
+          dom.btnPauseRec.disabled = true;
+          dom.btnPauseText.textContent = 'Pause';
+          dom.btnStop.disabled = true;
+          dom.btnArm.disabled = false;
+          dom.recIconDot.classList.remove('animate-rec');
+          dom.btnRecordText.textContent = 'Record';
+          dom.recordingBadge.classList.add('hidden');
+          updateStatusIndicator(`ARMED • ${(state.sampleRate / 1000).toFixed(1)} kHz`, 'dot-emerald');
+
+          const hasAudio = maxSamples > 0;
+          dom.btnPlayAll.disabled = !hasAudio;
+          dom.btnClearTracks.disabled = !hasAudio;
+          dom.ch[1].btnPlayTrack.disabled = !hasAudio;
+          dom.ch[2].btnPlayTrack.disabled = !hasAudio;
+          setExportButtonsEnabled(hasAudio);
+
+          updateDurationDisplays();
+          drawStaticWaveforms();
+          if (hasAudio) {
+            showToast(`Recorded ${formatTime(state.totalDurationSec)} across both channels!`, 'success');
+          }
+        } else if (state.isPlaying) {
+          stopPlayback(true);
+        }
+      }
+
+      function startPlayback(mode = 'all') {
+        if (state.isRecording) return;
+        const buf1 = state.channels[1].recordedBuffer;
+        const buf2 = state.channels[2].recordedBuffer;
+        if ((!buf1 || buf1.length === 0) && (!buf2 || buf2.length === 0)) return;
+
+        if (state.isPlaying && state.playingTrack === mode) {
+          stopPlayback(false);
+          return;
+        }
+
+        stopPlayback(false);
+
+        const ctx = ensureAudioContext();
+        if (state.playbackOffsetSec >= state.totalDurationSec - 0.02) {
+          state.playbackOffsetSec = 0;
+        }
+
+        const tracksToPlay = mode === 'all' ? [1, 2] : [mode];
+        state.isPlaying = true;
+        state.playingTrack = mode;
+        state.playbackStartedAtCtxTime = ctx.currentTime - state.playbackOffsetSec;
+
+        tracksToPlay.forEach(chNum => {
+          const ch = state.channels[chNum];
+          if (!ch.recordedBuffer || ch.recordedBuffer.length === 0) return;
+
+          const audioBuffer = ctx.createBuffer(1, ch.recordedBuffer.length, state.sampleRate);
+          audioBuffer.copyToChannel(ch.recordedBuffer, 0);
+
+          const source = ctx.createBufferSource();
+          source.buffer = audioBuffer;
+
+          const gainNode = ctx.createGain();
+          gainNode.gain.value = mode === 'all' ? getEffectivePlaybackGain(chNum) : ch.playbackVol;
+
+          source.connect(gainNode);
+          gainNode.connect(ctx.destination);
+
+          source.onended = () => {
+            if (state.isPlaying && (ctx.currentTime - state.playbackStartedAtCtxTime) >= state.totalDurationSec - 0.05) {
+              stopPlayback(true);
+            }
+          };
+
+          source.start(0, state.playbackOffsetSec);
+          ch.playbackSource = source;
+          ch.playbackGainNode = gainNode;
+        });
+
+        dom.btnStop.disabled = false;
+        dom.ch[1].playheadLine.classList.remove('hidden');
+        dom.ch[2].playheadLine.classList.remove('hidden');
+
+        if (mode === 'all') {
+          dom.btnPlayAllText.textContent = 'Pause';
+          dom.playAllIcon.innerHTML = '<path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/>';
+        } else {
+          dom.ch[mode].iconPlayTrack.innerHTML = '<path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/>';
+        }
+        updateStatusIndicator('PLAYING', 'dot-cyan');
+      }
+
+      function stopPlayback(resetToStart = false) {
+        if (state.isPlaying && state.audioCtx) {
+          const elapsed = state.audioCtx.currentTime - state.playbackStartedAtCtxTime;
+          state.playbackOffsetSec = resetToStart ? 0 : Math.min(elapsed, state.totalDurationSec);
+        } else if (resetToStart) {
+          state.playbackOffsetSec = 0;
+        }
+
+        [1, 2].forEach(chNum => {
+          const ch = state.channels[chNum];
+          if (ch.playbackSource) {
+            ch.playbackSource.onended = null;
+            try { ch.playbackSource.stop(); } catch (e) {}
+            try { ch.playbackSource.disconnect(); } catch (e) {}
+            ch.playbackSource = null;
+          }
+          if (ch.playbackGainNode) {
+            try { ch.playbackGainNode.disconnect(); } catch (e) {}
+            ch.playbackGainNode = null;
+          }
+          dom.ch[chNum].iconPlayTrack.innerHTML = '<path d="M8 5v14l11-7z"/>';
+        });
+
+        state.isPlaying = false;
+        state.playingTrack = null;
+        dom.btnPlayAllText.textContent = 'Play All';
+        dom.playAllIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+        if (!state.isRecording) {
+          dom.btnStop.disabled = true;
+          updateStatusIndicator(
+            state.isArmed ? `ARMED • ${(state.sampleRate / 1000).toFixed(1)} kHz` : `IDLE • ${(state.sampleRate / 1000).toFixed(1)} kHz`,
+            state.isArmed ? 'dot-emerald' : ''
+          );
+        }
+        updatePlayheadUI(state.playbackOffsetSec);
+      }
+
+      function clearSession() {
+        if (state.isRecording) return;
+        stopPlayback(true);
+        [1, 2].forEach(chNum => {
+          state.channels[chNum].pcmChunks = [];
+          state.channels[chNum].recordedBuffer = null;
+          state.channels[chNum].livePeaks = [];
+          dom.ch[chNum].emptyMsg.classList.remove('hidden');
+          dom.ch[chNum].playheadLine.classList.add('hidden');
+          clearCanvas(dom.ch[chNum].timelineCanvas);
+        });
+        state.totalDurationSec = 0;
+        state.playbackOffsetSec = 0;
+        updateDurationDisplays();
+        updatePlayheadUI(0);
+
+        dom.btnPlayAll.disabled = true;
+        dom.btnClearTracks.disabled = true;
+        dom.ch[1].btnPlayTrack.disabled = true;
+        dom.ch[2].btnPlayTrack.disabled = true;
+        setExportButtonsEnabled(false);
+        showToast('Session tracks cleared.', 'info');
+      }
+
+      function setExportButtonsEnabled(enabled) {
+        dom.btnExport1.disabled = !enabled;
+        dom.btnExport2.disabled = !enabled;
+        dom.btnExportBoth.disabled = !enabled;
+        dom.btnExportMix.disabled = !enabled;
+      }
+
+      function updateStatusIndicator(label, dotClass) {
+        dom.engineStatusLabel.textContent = label;
+        dom.statusDot.className = `status-dot ${dotClass}`;
+      }
+
+      function updateDurationDisplays() {
+        const formatted = formatTime(state.totalDurationSec);
+        dom.totalDuration.textContent = formatted;
+        dom.rulerEndLabel.textContent = formatted.slice(0, 5);
+        if (!state.isPlaying) {
+          dom.masterTimer.textContent = formatted;
+        }
+      }
+
+      function updatePlayheadUI(currentSec) {
+        dom.playheadTime.textContent = formatTime(currentSec);
+        if (state.isPlaying || state.isRecording) {
+          dom.masterTimer.textContent = formatTime(currentSec);
+        }
+
+        const ratio = state.totalDurationSec > 0 ? Math.min(1, Math.max(0, currentSec / state.totalDurationSec)) : 0;
+        const pct = `${(ratio * 100).toFixed(3)}%`;
+
+        dom.scrubProgress.style.width = pct;
+        dom.scrubNeedle.style.left = pct;
+        dom.ch[1].playheadLine.style.left = pct;
+        dom.ch[2].playheadLine.style.left = pct;
+      }
+
+      // =========================================================================
+      // 8. CANVAS VISUALIZATION
+      // =========================================================================
+      function resizeCanvasToDisplaySize(canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const width = Math.max(1, Math.floor(rect.width * dpr));
+        const height = Math.max(1, Math.floor(rect.height * dpr));
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+        return { width, height, dpr };
+      }
+
+      function clearCanvas(canvas) {
+        const { width, height } = resizeCanvasToDisplaySize(canvas);
+        canvas.getContext('2d').clearRect(0, 0, width, height);
+      }
+
+      function drawLiveChannelScope(chNum, strokeColor) {
+        const ch = state.channels[chNum];
+        const canvas = dom.ch[chNum].liveCanvas;
+        const { width, height, dpr } = resizeCanvasToDisplaySize(canvas);
+        const ctx = canvas.getContext('2d');
+
+        ctx.clearRect(0, 0, width, height);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.lineWidth = 1 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(0, height / 2);
+        ctx.lineTo(width, height / 2);
+        ctx.stroke();
+
+        if (!ch.analyserNode || !state.isArmed) {
+          dom.ch[chNum].meterBar.style.width = '0%';
+          dom.ch[chNum].dbReadout.textContent = '-∞ dB';
+          return;
+        }
+
+        const bufferLength = ch.analyserNode.fftSize;
+        const dataArray = new Float32Array(bufferLength);
+        ch.analyserNode.getFloatTimeDomainData(dataArray);
+
+        let peak = 0;
+        for (let i = 0; i < bufferLength; i++) {
+          const abs = Math.abs(dataArray[i]);
+          if (abs > peak) peak = abs;
+        }
+        const db = peak > 0.00001 ? 20 * Math.log10(peak) : -100;
+        const clampedDb = Math.max(-60, Math.min(0, db));
+        const meterPct = ((clampedDb + 60) / 60) * 100;
+
+        dom.ch[chNum].meterBar.style.width = `${meterPct.toFixed(1)}%`;
+        dom.ch[chNum].dbReadout.textContent = db <= -60 ? '-∞ dB' : `${db.toFixed(1)} dB`;
+
+        ctx.lineWidth = 2 * dpr;
+        ctx.strokeStyle = strokeColor;
+        ctx.beginPath();
+
+        const sliceWidth = width / bufferLength;
+        let x = 0;
+        for (let i = 0; i < bufferLength; i++) {
+          const y = (0.5 - dataArray[i] * 0.45) * height;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+          x += sliceWidth;
+        }
+        ctx.stroke();
+      }
+
+      function drawTimelineWaveform(chNum, samples, colorMain) {
+        const canvas = dom.ch[chNum].timelineCanvas;
+        const { width, height, dpr } = resizeCanvasToDisplaySize(canvas);
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, width, height);
+
+        const midY = height / 2;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+        ctx.lineWidth = 1 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(0, midY);
+        ctx.lineTo(width, midY);
+        ctx.stroke();
+
+        if (!samples || samples.length === 0) return;
+
+        const totalBuckets = Math.max(1, Math.floor(width / (2 * dpr)));
+        const step = Math.max(1, Math.floor(samples.length / totalBuckets));
+        const barWidth = Math.max(1.5 * dpr, (width / totalBuckets) * 0.72);
+
+        ctx.fillStyle = colorMain;
+        for (let i = 0; i < totalBuckets; i++) {
+          const startIdx = i * step;
+          if (startIdx >= samples.length) break;
+
+          let min = 1.0;
+          let max = -1.0;
+          const endIdx = Math.min(samples.length, startIdx + step);
+          const stride = Math.max(1, Math.floor((endIdx - startIdx) / 32));
+          for (let j = startIdx; j < endIdx; j += stride) {
+            const val = samples[j];
+            if (val < min) min = val;
+            if (val > max) max = val;
+          }
+
+          const amp = Math.max(Math.abs(min), Math.abs(max));
+          const barHeight = Math.max(2 * dpr, amp * (height * 0.88));
+          const x = (i / totalBuckets) * width;
+          ctx.fillRect(x, midY - barHeight / 2, barWidth, barHeight);
+        }
+      }
+
+      function drawStaticWaveforms() {
+        drawTimelineWaveform(1, state.channels[1].recordedBuffer, '#22d3ee');
+        drawTimelineWaveform(2, state.channels[2].recordedBuffer, '#fbbf24');
+      }
+
+      function renderLoop() {
+        drawLiveChannelScope(1, '#22d3ee');
+        drawLiveChannelScope(2, '#fbbf24');
+
+        if (state.isRecording) {
+          updateDurationDisplays();
+          updatePlayheadUI(state.totalDurationSec);
+          drawTimelineWaveform(1, state.channels[1].livePeaks, '#22d3ee');
+          drawTimelineWaveform(2, state.channels[2].livePeaks, '#fbbf24');
+        } else if (state.isPlaying && state.audioCtx) {
+          const currentPos = Math.min(state.totalDurationSec, state.audioCtx.currentTime - state.playbackStartedAtCtxTime);
+          updatePlayheadUI(currentPos);
+        }
+
+        state.animFrameId = requestAnimationFrame(renderLoop);
+      }
+
+      // =========================================================================
+      // 9. 16-BIT PCM WAV ENCODER & DOWNLOAD HANDLERS
+      // =========================================================================
+      function encodeWAV(channelBuffers, sampleRate) {
+        const numChannels = channelBuffers.length;
+        const numSamples = channelBuffers[0].length;
+        const bytesPerSample = 2;
+        const blockAlign = numChannels * bytesPerSample;
+        const byteRate = sampleRate * blockAlign;
+        const dataSize = numSamples * blockAlign;
+        const buffer = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(buffer);
+
+        function writeString(offset, str) {
+          for (let i = 0; i < str.length; i++) {
+            view.setUint8(offset + i, str.charCodeAt(i));
+          }
+        }
+
+        writeString(0, 'RIFF');
+        view.setUint32(4, 36 + dataSize, true);
+        writeString(8, 'WAVE');
+        writeString(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, numChannels, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, byteRate, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, 16, true);
+        writeString(36, 'data');
+        view.setUint32(40, dataSize, true);
+
+        let offset = 44;
+        for (let i = 0; i < numSamples; i++) {
+          for (let ch = 0; ch < numChannels; ch++) {
+            let sample = channelBuffers[ch][i] || 0;
+            sample = Math.max(-1, Math.min(1, sample));
+            const int16 = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+            view.setInt16(offset, int16, true);
+            offset += 2;
+          }
+        }
+
+        return new Blob([buffer], { type: 'audio/wav' });
+      }
+
+      function triggerBlobDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 1000);
+      }
+
+      function exportSingleTrack(chNum) {
+        const buf = state.channels[chNum].recordedBuffer;
+        if (!buf || buf.length === 0) {
+          showToast(`Track ${chNum} has no recorded audio to export.`, 'warning');
+          return;
+        }
+        const rawName = dom.ch[chNum].nameInput.value;
+        const safeName = sanitizeFilename(rawName, `track-${chNum}`);
+        const filename = `track-chNum-{safeName}.wav`;
+        triggerBlobDownload(encodeWAV([buf], state.sampleRate), filename);
+        showToast(`Downloaded ${filename}`, 'success');
+      }
+
+      function exportBothSeparateTracks() {
+        exportSingleTrack(1);
+        setTimeout(() => exportSingleTrack(2), 350);
+      }
+
+      function exportStereoMix() {
+        const buf1 = state.channels[1].recordedBuffer;
+        const buf2 = state.channels[2].recordedBuffer;
+        if ((!buf1 || buf1.length === 0) && (!buf2 || buf2.length === 0)) return;
+
+        const len = Math.max(buf1 ? buf1.length : 0, buf2 ? buf2.length : 0);
+        const left = new Float32Array(len);
+        const right = new Float32Array(len);
+
+        const vol1 = state.channels[1].playbackVol;
+        const vol2 = state.channels[2].playbackVol;
+
+        for (let i = 0; i < len; i++) {
+          left[i] = (buf1 && i < buf1.length) ? buf1[i] * vol1 : 0;
+          right[i] = (buf2 && i < buf2.length) ? buf2[i] * vol2 : 0;
+        }
+
+        const name1 = sanitizeFilename(dom.ch[1].nameInput.value, 'mic-a');
+        const name2 = sanitizeFilename(dom.ch[2].nameInput.value, 'mic-b');
+        const filename = `stereo-mix-name1-{name2}.wav`;
+        triggerBlobDownload(encodeWAV([left, right], state.sampleRate), filename);
+        showToast(`Downloaded Stereo Mix (${filename})`, 'success');
+      }
+
+      // =========================================================================
+      // 10. EVENT LISTENERS, KEYBOARD SHORTCUTS & GITHUB MODAL
+      // =========================================================================
+      dom.btnRefreshDevices.addEventListener('click', () => scanMicrophones(true));
+      dom.btnArm.addEventListener('click', armMicrophones);
+      dom.btnRecord.addEventListener('click', startRecording);
+      dom.btnPauseRec.addEventListener('click', togglePauseRecording);
+      dom.btnStop.addEventListener('click', stopTransport);
+      dom.btnPlayAll.addEventListener('click', () => startPlayback('all'));
+      dom.btnClearTracks.addEventListener('click', clearSession);
+
+      dom.btnExport1.addEventListener('click', () => exportSingleTrack(1));
+      dom.btnExport2.addEventListener('click', () => exportSingleTrack(2));
+      dom.btnExportBoth.addEventListener('click', exportBothSeparateTracks);
+      dom.btnExportMix.addEventListener('click', exportStereoMix);
+
+      // GitHub Pages Modal Controls
+      dom.btnOpenGithubModal.addEventListener('click', () => dom.githubModal.classList.remove('hidden'));
+      dom.btnCloseGithubModal.addEventListener('click', () => dom.githubModal.classList.add('hidden'));
+      dom.githubModal.addEventListener('click', (e) => {
+        if (e.target === dom.githubModal) dom.githubModal.classList.add('hidden');
+      });
+
+      dom.btnCopyIndex.addEventListener('click', () => {
+        const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        copyTextSafely(fullHtml, 'Copied complete index.html source code to clipboard!');
+      });
+
+      dom.btnDownloadIndex.addEventListener('click', () => {
+        const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        triggerBlobDownload(blob, 'index.html');
+        showToast('Downloaded standalone index.html for GitHub Pages!', 'success');
+      });
+
+      dom.btnCopyReadme.addEventListener('click', () => {
+        copyTextSafely(dom.readmeTemplateBox.textContent, 'Copied README.md template to clipboard!');
+      });
+
+      // Channel controls
+      [1, 2].forEach(chNum => {
+        const ui = dom.ch[chNum];
+        const ch = state.channels[chNum];
+
+        ui.select.addEventListener('change', async () => {
+          ch.deviceId = ui.select.value;
+          if (state.isArmed && !state.isRecording) {
+            await initSingleChannel(chNum);
+          }
+        });
+
+        ui.nameInput.addEventListener('input', () => {
+          const val = ui.nameInput.value.trim() || `Track ${chNum}`;
+          ui.laneTitle.textContent = val;
+          if (chNum === 1) dom.exportLabel1.textContent = `Save ${val}`;
+          if (chNum === 2) dom.exportLabel2.textContent = `Save ${val}`;
+        });
+
+        ui.btnMute.addEventListener('click', () => {
+          ch.muted = !ch.muted;
+          syncAllChannelGains();
+        });
+
+        ui.btnSolo.addEventListener('click', () => {
+          ch.solo = !ch.solo;
+          syncAllChannelGains();
+        });
+
+        ui.gainSlider.addEventListener('input', () => {
+          ch.inputGain = parseFloat(ui.gainSlider.value);
+          ui.gainVal.textContent = `${Math.round(ch.inputGain * 100)}%`;
+          syncAllChannelGains();
+        });
+
+        ui.playVol.addEventListener('input', () => {
+          ch.playbackVol = parseFloat(ui.playVol.value);
+          ui.playVolVal.textContent = `${Math.round(ch.playbackVol * 100)}%`;
+          syncAllChannelGains();
+        });
+
+        ui.btnPlayTrack.addEventListener('click', () => startPlayback(chNum));
+      });
+
+      // Timeline Scrubbing
+      function seekToClientX(element, clientX) {
+        if (state.isRecording || state.totalDurationSec <= 0) return;
+        const rect = element.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const targetSec = ratio * state.totalDurationSec;
+        const wasPlaying = state.isPlaying;
+        const prevMode = state.playingTrack || 'all';
+
+        if (wasPlaying) stopPlayback(false);
+        state.playbackOffsetSec = targetSec;
+        updatePlayheadUI(targetSec);
+        if (wasPlaying) startPlayback(prevMode);
+      }
+
+      let isScrubbing = false;
+      [dom.timelineScrubber, dom.ch[1].waveformBox, dom.ch[2].waveformBox].forEach(el => {
+        el.addEventListener('mousedown', (e) => {
+          isScrubbing = true;
+          seekToClientX(el, e.clientX);
+        });
+        el.addEventListener('touchstart', (e) => {
+          if (e.touches.length > 0) seekToClientX(el, e.touches[0].clientX);
+        }, { passive: true });
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (isScrubbing) seekToClientX(dom.timelineScrubber, e.clientX);
+      });
+      window.addEventListener('mouseup', () => { isScrubbing = false; });
+
+      // Keyboard Shortcuts (Space = Play/Pause, R = Record/Stop, Escape = Close Modal)
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+        if (e.key === 'Escape' && !dom.githubModal.classList.contains('hidden')) {
+          dom.githubModal.classList.add('hidden');
+          return;
+        }
+
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (!state.isRecording && state.totalDurationSec > 0) {
+            startPlayback('all');
+          }
+        } else if (e.key === 'r' || e.key === 'R') {
+          if (!e.metaKey && !e.ctrlKey && !e.altKey) {
+            e.preventDefault();
+            if (state.isRecording) stopTransport();
+            else if (!dom.btnRecord.disabled) startRecording();
+          }
+        }
+      });
+
+      if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+        navigator.mediaDevices.addEventListener('devicechange', () => scanMicrophones(false));
+      }
+
+      window.addEventListener('resize', () => {
+        if (!state.isRecording && state.totalDurationSec > 0) drawStaticWaveforms();
+      });
+
+      window.addEventListener('load', () => {
+        dom.exportLabel1.textContent = `Save ${dom.ch[1].nameInput.value}`;
+        dom.exportLabel2.textContent = `Save ${dom.ch[2].nameInput.value}`;
+        if (checkSecureContext()) {
+          scanMicrophones(false);
+        }
+        renderLoop();
+      });
+    })();
+  </script>
+</body>
+</html>
+
